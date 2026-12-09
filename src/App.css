@@ -374,7 +374,15 @@ main,
   box-shadow: 0 6px 18px rgba(40, 20, 60, 0.06);
 }
 
-.search-box > span { color: var(--accent); font-size: 1.2rem; }
+.search-submit {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
 .search-box input {
   border: 0;
   outline: 0;
@@ -910,6 +918,21 @@ main,
 
 .chip:hover { border-color: var(--accent); color: var(--accent); }
 .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 8px 20px rgba(233, 30, 140, 0.25); }
+
+.sort-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: -0.6rem 0 1.6rem;
+}
+
+.sort-row > span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-right: 0.2rem;
+}
 
 .product-grid {
   display: grid;

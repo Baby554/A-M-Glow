@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { applyQuantityDiscount, formatPrice, getProductImages, productOrderMessage, whatsappUrl } from '../data/store'
+import { applyQuantityDiscount, formatPrice, getProductImages, productOrderMessage, sortProducts, whatsappUrl } from '../data/store'
 import CartDrawer from './CartDrawer'
 import Aurora from './Aurora'
 import BentoSection from './BentoSection'
@@ -12,6 +12,15 @@ import { useBlurReveal } from '../hooks/useBlurReveal'
 import MaskReveal from './MaskReveal'
 
 gsap.registerPlugin(ScrollTrigger)
+
+const SORT_OPTIONS = [
+  { id: 'default', label: 'Destacados' },
+  { id: 'newest', label: 'Más nuevos' },
+  { id: 'oldest', label: 'Más antiguos' },
+  { id: 'price-asc', label: 'Menor precio' },
+  { id: 'price-desc', label: 'Mayor precio' },
+  { id: 'az', label: 'A–Z' },
+]
 
 function tiltMove(event) {
   const element = event.currentTarget
@@ -141,6 +150,7 @@ export default function Store({ store, onAdmin }) {
   const [audienceId, setAudienceId] = useState(store.audiences[0]?.id || '')
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
+  const [sort, setSort] = useState('default')
   const [cart, setCart] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -165,10 +175,12 @@ export default function Store({ store, onAdmin }) {
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase()
-    if (!query) return baseProducts
-    return baseProducts.filter((product) =>
-      `${product.name} ${product.description || ''}`.toLowerCase().includes(query))
-  }, [baseProducts, search])
+    const matches = query
+      ? store.products.filter((product) =>
+        `${product.name} ${product.description || ''}`.toLowerCase().includes(query))
+      : baseProducts
+    return sortProducts(matches, sort)
+  }, [baseProducts, store.products, search, sort])
 
   useLayoutEffect(() => {
     const context = gsap.context(() => {
@@ -191,7 +203,7 @@ export default function Store({ store, onAdmin }) {
     return () => context.revert()
   }, [])
 
-  useBlurReveal(scope, [audienceId, category, search, visibleProducts.length])
+  useBlurReveal(scope, [audienceId, category, search, sort, visibleProducts.length])
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0)
   const cartDetails = cart.map((item) => applyQuantityDiscount(item, store.bulkDiscounts))
@@ -220,6 +232,11 @@ export default function Store({ store, onAdmin }) {
 
   function removeFromCart(id) {
     setCart((prev) => prev.filter((item) => item.id !== id))
+  }
+
+  function handleSearchSubmit(event) {
+    event.preventDefault()
+    document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   function selectCategory(id) {
@@ -264,8 +281,8 @@ export default function Store({ store, onAdmin }) {
             <a href="#productos" onClick={() => setMenuOpen(false)}>Productos</a>
           </nav>
           <div className="header-actions">
-            <label className="search-box">
-              <span aria-hidden="true">⌕</span>
+            <form className="search-box" role="search" onSubmit={handleSearchSubmit}>
+              <button type="submit" className="search-submit" aria-label="Buscar productos">⌕</button>
               <input
                 type="search"
                 value={search}
@@ -276,7 +293,7 @@ export default function Store({ store, onAdmin }) {
               {search && (
                 <button type="button" onClick={() => setSearch('')} aria-label="Limpiar búsqueda">✕</button>
               )}
-            </label>
+            </form>
             <button className="cart-button" type="button" onClick={() => setCartOpen(true)}>
               🛒 <span>{cartCount}</span>
             </button>
@@ -412,7 +429,7 @@ export default function Store({ store, onAdmin }) {
             <h2><MaskReveal text="Nuestros productos" /></h2>
             <p>
               {search
-                ? `${visibleProducts.length} resultado${visibleProducts.length === 1 ? '' : 's'} para “${search}”`
+                ? `${visibleProducts.length} resultado${visibleProducts.length === 1 ? '' : 's'} para “${search}” en toda la tienda`
                 : `${visibleProducts.length} productos disponibles`}
             </p>
           </div>
@@ -432,6 +449,19 @@ export default function Store({ store, onAdmin }) {
                 onClick={() => setCategory(item.id)}
               >
                 {item.emoji} {item.name}
+              </button>
+            ))}
+          </div>
+          <div className="sort-row" aria-label="Ordenar productos">
+            <span>Ordenar:</span>
+            {SORT_OPTIONS.map((option) => (
+              <button
+                type="button"
+                key={option.id}
+                className={sort === option.id ? 'chip active' : 'chip'}
+                onClick={() => setSort(option.id)}
+              >
+                {option.label}
               </button>
             ))}
           </div>

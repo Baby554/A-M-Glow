@@ -215,6 +215,7 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
           category: newProductCategory,
           images: photos,
           image: photos[0] || '',
+          createdAt: Date.now(),
           id: uid(),
           price: Number(newProduct.price) || 0,
           oldPrice: Number(newProduct.oldPrice) || 0,
@@ -248,7 +249,10 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
 
   function addImportedProduct() {
     if (!importedProduct) return
-    setStore((prev) => ({ ...prev, products: [...prev.products, { ...importedProduct, id: uid() }] }))
+    setStore((prev) => ({
+      ...prev,
+      products: [...prev.products, { ...importedProduct, createdAt: Date.now(), id: uid() }],
+    }))
     setWaText('')
     setImportPhotosText('')
     setImportedProduct(null)

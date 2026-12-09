@@ -216,6 +216,29 @@ export function parseProductFromText(text, store = DEFAULT_STORE, overrides = {}
   return result
 }
 
+export function sortProducts(products, sort = 'default') {
+  const list = [...products]
+  const positions = new Map(products.map((product, index) => [product.id, index]))
+  const stamp = (product) => Number(product.createdAt) || 0
+
+  if (sort === 'newest') {
+    return list.sort((a, b) => stamp(b) - stamp(a) || positions.get(b.id) - positions.get(a.id))
+  }
+  if (sort === 'oldest') {
+    return list.sort((a, b) => stamp(a) - stamp(b) || positions.get(a.id) - positions.get(b.id))
+  }
+  if (sort === 'price-asc') {
+    return list.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
+  }
+  if (sort === 'price-desc') {
+    return list.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0))
+  }
+  if (sort === 'az') {
+    return list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'))
+  }
+  return list
+}
+
 export function whatsappUrl(phone, text) {
   const clean = String(phone || '').replace(/\D/g, '')
   return `https://wa.me/${clean}?text=${encodeURIComponent(text)}`
