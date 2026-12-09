@@ -1049,6 +1049,23 @@ main,
 .add-button:hover { background: var(--accent); }
 .add-button span { font-size: 1rem; }
 
+.quick-wa {
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #25d366;
+  color: #fff;
+  font-size: 1.2rem;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.quick-wa:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
 .empty-state {
   text-align: center;
   color: var(--muted);
@@ -1325,7 +1342,8 @@ main,
 .admin-row input,
 .admin-row select,
 .admin-add input,
-.admin-add select {
+.admin-add select,
+.admin-add textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1341,7 +1359,8 @@ main,
 .admin-row input:focus,
 .admin-row select:focus,
 .admin-add input:focus,
-.admin-add select:focus {
+.admin-add select:focus,
+.admin-add textarea:focus {
   outline: 2px solid rgba(233, 30, 140, 0.25);
   border-color: var(--accent);
 }
@@ -1417,6 +1436,10 @@ main,
 .admin-row.compact input { max-width: 110px; }
 
 .admin-add.bulk { background: #fdf6fb; border-color: #e7c8dd; }
+.admin-add.wa-import { background: #f2fbf6; border-color: #bfe6ce; }
+.admin-add.wa-import textarea { resize: vertical; min-height: 90px; }
+.import-message { margin: 0.8rem 0 0; color: #15803d; font-size: 0.85rem; font-weight: 700; }
+.button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
 .compact-products .admin-row.product { padding: 0.7rem 0.9rem; }
 
@@ -1542,12 +1565,8 @@ main,
 .detail-actions .button { flex: 1; min-width: 180px; }
 
 .detail-whatsapp {
-  display: inline-block;
-  color: var(--ink);
-  font-size: 0.85rem;
-  font-weight: 700;
-  border-bottom: 1px solid var(--accent);
-  padding-bottom: 2px;
+  display: inline-flex;
+  margin-top: 0.2rem;
 }
 
 .detail-fallback .detail-panel {

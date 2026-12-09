@@ -110,6 +110,86 @@ export function buildOrderMessage(store, items, total, subtotal) {
   return lines.join('\n')
 }
 
+export function productOrderMessage(store, product, qty = 1, rules = store.bulkDiscounts || []) {
+  const units = Math.max(1, Number(qty) || 1)
+  const percent = quantityDiscount(units, rules)
+  const unit = Math.round((Number(product.price) || 0) * (1 - percent / 100))
+  const category = store.categories?.find((item) => item.id === product.category)
+  return [
+    `*Pedido - ${store.name}*`,
+    '',
+    `*Producto:* ${product.name}`,
+    category ? `*Categoría:* ${category.name}` : '',
+    `*Cantidad:* ${units}`,
+    `*Precio unitario:* ${formatPrice(unit, store.currency)}`,
+    percent ? `*Descuento por cantidad:* ${percent}%` : '',
+    `*Total:* ${formatPrice(unit * units, store.currency)}`,
+    '',
+    'Nombre:',
+    'Dirección / zona:',
+  ].filter(Boolean).join('\n')
+}
+
+export function parseProductFromText(text, store = DEFAULT_STORE) {
+  const lines = String(text || '').split(/\n+/).map((line) => line.trim()).filter(Boolean)
+  const labelled = new Map()
+
+  lines.forEach((line) => {
+    const match = line.match(/^([^:]{2,22}):\s*(.+)$/)
+    if (match) labelled.set(match[1].trim().toLowerCase(), match[2].trim())
+  })
+
+  const get = (...keys) => keys.map((key) => labelled.get(key)).find((value) => value !== undefined)
+  const result = {
+    name: '',
+    audience: store.audiences[0]?.id || '',
+    category: store.categories[0]?.id || '',
+    price: 0,
+    oldPrice: 0,
+    emoji: '🛍️',
+    color: '#ffe3ec',
+    badge: '',
+    image: '',
+    description: '',
+  }
+
+  if (labelled.size === 0 && lines[0]?.includes('-')) {
+    const parts = lines[0].split('-')
+    result.name = parts[0].trim()
+    result.price = Number(String(parts[1] || '').replace(/\D/g, '')) || 0
+  } else {
+    result.name = get('nombre', 'producto', 'name') || lines[0] || ''
+  }
+
+  const sectionName = get('seccion', 'sección', 'audience')
+  const audience = store.audiences.find((item) =>
+    item.id === sectionName || item.name.toLowerCase() === String(sectionName || '').toLowerCase())
+  if (audience) result.audience = audience.id
+
+  const categoryName = get('categoria', 'categoría', 'category') || (labelled.size === 0 ? lines[1] : '')
+  const category = store.categories.find((item) =>
+    item.audience === result.audience &&
+    (item.id === categoryName || item.name.toLowerCase() === String(categoryName || '').toLowerCase()))
+  if (category) result.category = category.id
+
+  const rawPrice = get('precio', 'price')
+    || (result.price ? String(result.price) : '')
+    || lines.find((line) => /^\d+(?:[.,]\d+)?$/.test(line))
+    || '0'
+  result.price = Math.round(Number(String(rawPrice).replace(/[^\d]/g, '')) || 0)
+
+  const discount = get('descuento', 'discount')
+  if (discount) result.oldPrice = priceFromDiscount(result.price, parseFloat(discount))
+
+  result.emoji = get('emoji') || lines.find((line) => line.length <= 4 && /\p{Extended_Pictographic}/u.test(line)) || '🛍️'
+  result.description = get('descripcion', 'descripción', 'description') || ''
+  result.badge = get('etiqueta', 'badge') || ''
+  result.color = get('color') || '#ffe3ec'
+  result.image = get('imagen', 'image', 'url') || ''
+
+  return result
+}
+
 export function whatsappUrl(phone, text) {
   const clean = String(phone || '').replace(/\D/g, '')
   return `https://wa.me/${clean}?text=${encodeURIComponent(text)}`

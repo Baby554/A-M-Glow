@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { applyQuantityDiscount, formatPrice, whatsappUrl } from '../data/store'
+import { applyQuantityDiscount, formatPrice, productOrderMessage, whatsappUrl } from '../data/store'
 import CartDrawer from './CartDrawer'
 import Aurora from './Aurora'
 import BentoSection from './BentoSection'
@@ -27,12 +27,16 @@ function tiltReset(event) {
   event.currentTarget.style.setProperty('--ry', '0deg')
 }
 
-function ProductCard({ product, currency, discountRules, onAdd, onOpen, detailOpen }) {
+function ProductCard({ product, store, discountRules, onAdd, onOpen, detailOpen }) {
   const [qty, setQty] = useState(1)
   const [imageFailed, setImageFailed] = useState(false)
   const nextDiscount = discountRules
     .filter((rule) => Number(qty) < Number(rule.min))
     .sort((a, b) => a.min - b.min)[0]
+  const quickOrderLink = whatsappUrl(
+    store.whatsapp,
+    productOrderMessage(store, product, qty, discountRules),
+  )
 
   return (
     <article className="product-card tilt" onMouseMove={tiltMove} onMouseLeave={tiltReset}>
@@ -78,8 +82,8 @@ function ProductCard({ product, currency, discountRules, onAdd, onOpen, detailOp
         </h3>
         <p className="product-description">{product.description}</p>
         <div className="product-price">
-          <strong>{formatPrice(product.price, currency)}</strong>
-          {Number(product.oldPrice) > 0 && <s>{formatPrice(product.oldPrice, currency)}</s>}
+          <strong>{formatPrice(product.price, store.currency)}</strong>
+          {Number(product.oldPrice) > 0 && <s>{formatPrice(product.oldPrice, store.currency)}</s>}
         </div>
         <div className="product-actions">
           <div className="qty-stepper" aria-label="Cantidad">
@@ -90,6 +94,16 @@ function ProductCard({ product, currency, discountRules, onAdd, onOpen, detailOp
           <button type="button" className="add-button" onClick={() => onAdd(product, qty)}>
             Agregar <span>↗</span>
           </button>
+          <a
+            className="quick-wa"
+            href={quickOrderLink}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Pedir ${product.name} por WhatsApp`}
+            title="Pedir por WhatsApp con un toque"
+          >
+            💬
+          </a>
         </div>
         {nextDiscount && (
           <small className="qty-hint">Llevá {nextDiscount.min}+ y obtené {nextDiscount.percent}% off</small>
@@ -403,7 +417,7 @@ export default function Store({ store, onAdmin }) {
                 <div key={product.id} data-blur-reveal>
                   <ProductCard
                     product={product}
-                    currency={store.currency}
+                    store={store}
                     discountRules={store.bulkDiscounts}
                     detailOpen={selectedProduct?.id === product.id}
                     onOpen={openProduct}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { discountPercent, priceFromDiscount, uid } from '../data/store'
+import { discountPercent, formatPrice, parseProductFromText, priceFromDiscount, uid } from '../data/store'
 import { runViewTransition } from '../utils/viewTransition'
 
 function Field({ label, children }) {
@@ -21,6 +21,9 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
   const [showProductForm, setShowProductForm] = useState(false)
   const [expandedId, setExpandedId] = useState('')
   const [newRule, setNewRule] = useState({ min: '', percent: '' })
+  const [waText, setWaText] = useState('')
+  const [importedProduct, setImportedProduct] = useState(null)
+  const [importMessage, setImportMessage] = useState('')
   const [bulk, setBulk] = useState({ target: 'all', audience: store.audiences[0]?.id || '', category: '', mode: 'up', value: 0 })
   const [newProduct, setNewProduct] = useState({
     name: '',
@@ -201,6 +204,29 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
     }))
     setNewProduct(emptyProduct())
     setShowProductForm(false)
+  }
+
+  function analyzeWhatsAppText() {
+    const parsed = parseProductFromText(waText, store)
+    if (!parsed.name || !parsed.price) {
+      setImportedProduct(null)
+      setImportMessage('No encontré nombre o precio. Ejemplo: "Remera Glow / Precio: 12500".')
+      return
+    }
+    setImportedProduct(parsed)
+    const section = store.audiences.find((item) => item.id === parsed.audience)?.name || ''
+    const category = store.categories.find((item) => item.id === parsed.category)?.name || ''
+    setImportMessage(
+      `Producto detectado: ${parsed.name} · ${formatPrice(parsed.price, store.currency)} · ${section} / ${category}`,
+    )
+  }
+
+  function addImportedProduct() {
+    if (!importedProduct) return
+    setStore((prev) => ({ ...prev, products: [...prev.products, { ...importedProduct, id: uid() }] }))
+    setWaText('')
+    setImportedProduct(null)
+    setImportMessage('Producto agregado al catálogo.')
   }
 
   function patchCategory(id, field, value) {
@@ -496,6 +522,35 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
               Aplicar a {bulkProducts().length} productos
             </button>
           </form>
+
+          <div className="admin-add wa-import">
+            <h3>Cargar producto desde WhatsApp</h3>
+            <p className="panel-hint">
+              Pegá el mensaje con el nombre y el precio. Podés agregar «Categoría», «Sección», «Emoji»,
+              «Descripción», «Etiqueta», «Descuento» o «Imagen» con dos puntos.
+            </p>
+            <textarea
+              rows="4"
+              value={waText}
+              onChange={(event) => setWaText(event.target.value)}
+              placeholder={'Remera Glow\nPrecio: 12500\nCategoría: Remeras\nDescripción: Algodón premium'}
+              aria-label="Mensaje de WhatsApp"
+            />
+            {importMessage && <p className="import-message">{importMessage}</p>}
+            <div className="admin-add-fields">
+              <button type="button" className="button ghost" onClick={analyzeWhatsAppText}>
+                Analizar texto
+              </button>
+              <button
+                type="button"
+                className="button primary"
+                onClick={addImportedProduct}
+                disabled={!importedProduct}
+              >
+                Agregar producto importado
+              </button>
+            </div>
+          </div>
 
           {showProductForm && (
             <form className="admin-add" onSubmit={addProduct}>

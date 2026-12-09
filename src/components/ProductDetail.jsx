@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { applyQuantityDiscount, formatPrice, quantityDiscount, whatsappUrl } from '../data/store'
+import { applyQuantityDiscount, formatPrice, productOrderMessage, quantityDiscount, whatsappUrl } from '../data/store'
 
 export default function ProductDetail({ product, categoryName, store, discountRules, onClose, onAdd, fallback }) {
   const [qty, setQty] = useState(1)
@@ -8,7 +8,7 @@ export default function ProductDetail({ product, categoryName, store, discountRu
   const priced = applyQuantityDiscount({ ...product, qty }, discountRules)
   const consultLink = whatsappUrl(
     store.whatsapp,
-    `Hola ${store.name}, quiero consultar por ${qty} x ${product.name}.`,
+    productOrderMessage(store, product, qty, discountRules),
   )
 
   function addAndClose() {
@@ -68,8 +68,8 @@ export default function ProductDetail({ product, categoryName, store, discountRu
             </button>
           </div>
 
-          <a className="detail-whatsapp" href={consultLink} target="_blank" rel="noreferrer">
-            Consultar por WhatsApp ↗
+          <a className="detail-whatsapp button primary full" href={consultLink} target="_blank" rel="noreferrer">
+            Pedir por WhatsApp con un toque ↗
           </a>
         </div>
       </div>
