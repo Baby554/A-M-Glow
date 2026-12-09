@@ -7,3 +7,5 @@ dist
 *.mp4
 rish
 rish_shizuku.dex
+.vercel
+.env*

@@ -1,0 +1,7 @@
+node_modules
+dist
+.git
+.thumbnails
+*.mp4
+rish
+rish_shizuku.dex
