@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { applyQuantityDiscount, formatPrice, productOrderMessage, quantityDiscount, whatsappUrl } from '../data/store'
+import { applyQuantityDiscount, formatPrice, getProductImages, productOrderMessage, quantityDiscount, whatsappUrl } from '../data/store'
 
 export default function ProductDetail({ product, categoryName, store, discountRules, onClose, onAdd, fallback }) {
   const [qty, setQty] = useState(1)
   const [imageFailed, setImageFailed] = useState(false)
+  const [activeImage, setActiveImage] = useState(0)
+  const images = getProductImages(product)
   const percent = quantityDiscount(qty, discountRules)
   const priced = applyQuantityDiscount({ ...product, qty }, discountRules)
   const consultLink = whatsappUrl(
@@ -31,10 +33,25 @@ export default function ProductDetail({ product, categoryName, store, discountRu
             viewTransitionName: `product-image-${product.id}`,
           }}
         >
-          {product.image && !imageFailed ? (
-            <img src={product.image} alt={product.name} onError={() => setImageFailed(true)} />
+          {images.length && !imageFailed ? (
+            <img src={images[activeImage] || images[0]} alt={product.name} onError={() => setImageFailed(true)} />
           ) : (
             <span>{product.emoji || '🛍️'}</span>
+          )}
+          {images.length > 1 && (
+            <div className="image-thumbs detail-thumbs" aria-label="Colores disponibles">
+              {images.map((url, index) => (
+                <button
+                  type="button"
+                  key={`${url}-${index}`}
+                  className={index === activeImage ? 'image-thumb active' : 'image-thumb'}
+                  onClick={() => { setActiveImage(index); setImageFailed(false) }}
+                  aria-label={`Ver foto ${index + 1}`}
+                >
+                  <img src={url} alt="" />
+                </button>
+              ))}
+            </div>
           )}
           {product.badge && <span className="detail-badge">{product.badge}</span>}
         </div>

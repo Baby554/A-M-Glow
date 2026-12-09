@@ -1,4 +1,4 @@
-import { buildOrderMessage, formatPrice, whatsappUrl } from '../data/store'
+import { buildOrderMessage, formatPrice, getProductImages, whatsappUrl } from '../data/store'
 
 export default function CartDrawer({ open, onClose, store, cart, total, subtotal, savings, onChangeQty, onRemove }) {
   if (!open) return null
@@ -28,7 +28,9 @@ export default function CartDrawer({ open, onClose, store, cart, total, subtotal
                     className="cart-item-visual"
                     style={{ background: item.color || '#f4f4f4' }}
                   >
-                    {item.image ? <img src={item.image} alt="" /> : <span>{item.emoji}</span>}
+                    {getProductImages(item)[0]
+                      ? <img src={getProductImages(item)[0]} alt="" />
+                      : <span>{item.emoji}</span>}
                   </div>
                   <div className="cart-item-info">
                     <strong>{item.name}</strong>

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { applyQuantityDiscount, formatPrice, productOrderMessage, whatsappUrl } from '../data/store'
+import { applyQuantityDiscount, formatPrice, getProductImages, productOrderMessage, whatsappUrl } from '../data/store'
 import CartDrawer from './CartDrawer'
 import Aurora from './Aurora'
 import BentoSection from './BentoSection'
@@ -30,6 +30,8 @@ function tiltReset(event) {
 function ProductCard({ product, store, discountRules, onAdd, onOpen, detailOpen }) {
   const [qty, setQty] = useState(1)
   const [imageFailed, setImageFailed] = useState(false)
+  const [activeImage, setActiveImage] = useState(0)
+  const images = getProductImages(product)
   const nextDiscount = discountRules
     .filter((rule) => Number(qty) < Number(rule.min))
     .sort((a, b) => a.min - b.min)[0]
@@ -41,29 +43,51 @@ function ProductCard({ product, store, discountRules, onAdd, onOpen, detailOpen 
   return (
     <article className="product-card tilt" onMouseMove={tiltMove} onMouseLeave={tiltReset}>
       <span className="card-shine" aria-hidden="true" />
-      <button
-        type="button"
+      <div
         className="product-visual"
         style={{
           background: product.color || '#f6f6f6',
           viewTransitionName: detailOpen ? 'none' : `product-image-${product.id}`,
         }}
+        role="button"
+        tabIndex={0}
         onClick={() => onOpen(product)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onOpen(product)
+          }
+        }}
         aria-label={`Ver detalle de ${product.name}`}
       >
-        {product.image && !imageFailed ? (
-          <img src={product.image} alt={product.name} onError={() => setImageFailed(true)} />
+        {images.length && !imageFailed ? (
+          <img src={images[activeImage] || images[0]} alt={product.name} onError={() => setImageFailed(true)} />
         ) : (
           <span className="product-emoji">{product.emoji || '🛍️'}</span>
         )}
         <span className="visual-grid" aria-hidden="true" />
+        {images.length > 1 && (
+          <div className="image-thumbs" aria-label="Colores disponibles">
+            {images.map((url, index) => (
+              <button
+                type="button"
+                key={`${url}-${index}`}
+                className={index === activeImage ? 'image-thumb active' : 'image-thumb'}
+                onClick={(event) => { event.stopPropagation(); setActiveImage(index); setImageFailed(false) }}
+                aria-label={`Ver foto ${index + 1}`}
+              >
+                <img src={url} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
         {product.badge && <span className="product-badge">{product.badge}</span>}
         {Number(product.oldPrice) > 0 && (
           <span className="product-discount">
             -{Math.round((1 - product.price / product.oldPrice) * 100)}%
           </span>
         )}
-      </button>
+      </div>
       <div className="product-body">
         <h3
           className="product-title"

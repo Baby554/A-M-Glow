@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { discountPercent, formatPrice, parseProductFromText, priceFromDiscount, uid } from '../data/store'
+import { discountPercent, formatPrice, getProductImages, parseProductFromText, priceFromDiscount, uid } from '../data/store'
 import { runViewTransition } from '../utils/viewTransition'
 
 function Field({ label, children }) {
@@ -24,6 +24,10 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
   const [waText, setWaText] = useState('')
   const [importedProduct, setImportedProduct] = useState(null)
   const [importMessage, setImportMessage] = useState('')
+  const [importAudience, setImportAudience] = useState(store.audiences[0]?.id || '')
+  const [importCategory, setImportCategory] = useState(store.categories[0]?.id || '')
+  const [importPhotosText, setImportPhotosText] = useState('')
+  const [newPhotosText, setNewPhotosText] = useState('')
   const [bulk, setBulk] = useState({ target: 'all', audience: store.audiences[0]?.id || '', category: '', mode: 'up', value: 0 })
   const [newProduct, setNewProduct] = useState({
     name: '',
@@ -55,6 +59,10 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
   const bulkCategory = store.categories.some((item) => item.id === bulk.category)
     ? bulk.category
     : store.categories[0]?.id || ''
+  const importCategories = store.categories.filter((item) => item.audience === importAudience)
+  const effectiveImportCategory = importCategories.some((item) => item.id === importCategory)
+    ? importCategory
+    : importCategories[0]?.id || ''
 
   function emptyProduct() {
     const firstCategory = store.categories.find((item) => item.audience === firstAudienceId)?.id || ''
@@ -155,6 +163,14 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
     }
   }
 
+  function patchProductImages(id, images) {
+    setStore((prev) => ({
+      ...prev,
+      products: prev.products.map((product) =>
+        product.id === id ? { ...product, images, image: images[0] || '' } : product),
+    }))
+  }
+
   function patchProduct(id, field, value) {
     setStore((prev) => ({
       ...prev,
@@ -188,6 +204,7 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
   function addProduct(event) {
     event.preventDefault()
     if (!newProduct.name.trim()) return
+    const photos = newPhotosText.split(/\n+/).map((line) => line.trim()).filter(Boolean)
     setStore((prev) => ({
       ...prev,
       products: [
@@ -196,6 +213,8 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
           ...newProduct,
           audience: newProductAudience,
           category: newProductCategory,
+          images: photos,
+          image: photos[0] || '',
           id: uid(),
           price: Number(newProduct.price) || 0,
           oldPrice: Number(newProduct.oldPrice) || 0,
@@ -203,11 +222,17 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
       ],
     }))
     setNewProduct(emptyProduct())
+    setNewPhotosText('')
     setShowProductForm(false)
   }
 
   function analyzeWhatsAppText() {
-    const parsed = parseProductFromText(waText, store)
+    const parsed = parseProductFromText(waText, store, { category: effectiveImportCategory || undefined })
+    const photos = importPhotosText.split(/\n+/).map((line) => line.trim()).filter(Boolean)
+    if (photos.length) {
+      parsed.images = [...new Set([...parsed.images, ...photos])]
+      parsed.image = parsed.images[0]
+    }
     if (!parsed.name || !parsed.price) {
       setImportedProduct(null)
       setImportMessage('No encontré nombre o precio. Ejemplo: "Remera Glow / Precio: 12500".')
@@ -225,6 +250,7 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
     if (!importedProduct) return
     setStore((prev) => ({ ...prev, products: [...prev.products, { ...importedProduct, id: uid() }] }))
     setWaText('')
+    setImportPhotosText('')
     setImportedProduct(null)
     setImportMessage('Producto agregado al catálogo.')
   }
@@ -527,8 +553,27 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
             <h3>Cargar producto desde WhatsApp</h3>
             <p className="panel-hint">
               Pegá el mensaje con el nombre y el precio. Podés agregar «Categoría», «Sección», «Emoji»,
-              «Descripción», «Etiqueta», «Descuento» o «Imagen» con dos puntos.
+              «Descripción», «Etiqueta» o «Descuento». La sección y la categoría se eligen abajo.
             </p>
+            <div className="form-grid two">
+              <Field label="Sección">
+                <select
+                  value={importAudience}
+                  onChange={(event) => { setImportAudience(event.target.value); setImportCategory('') }}
+                >
+                  {store.audiences.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Categoría">
+                <select value={effectiveImportCategory} onChange={(event) => setImportCategory(event.target.value)}>
+                  {importCategories.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
             <textarea
               rows="4"
               value={waText}
@@ -536,6 +581,15 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
               placeholder={'Remera Glow\nPrecio: 12500\nCategoría: Remeras\nDescripción: Algodón premium'}
               aria-label="Mensaje de WhatsApp"
             />
+            <Field label="Fotos del producto (una URL por línea, opcional)">
+              <textarea
+                rows="2"
+                value={importPhotosText}
+                onChange={(event) => setImportPhotosText(event.target.value)}
+                placeholder="https://.../negro.jpg&#10;https://.../blanco.jpg"
+                aria-label="Fotos del producto"
+              />
+            </Field>
             {importMessage && <p className="import-message">{importMessage}</p>}
             <div className="admin-add-fields">
               <button type="button" className="button ghost" onClick={analyzeWhatsAppText}>
@@ -576,7 +630,14 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
                 <Field label="Emoji"><input value={newProduct.emoji} onChange={(event) => setNewProduct({ ...newProduct, emoji: event.target.value })} /></Field>
                 <Field label="Etiqueta"><input value={newProduct.badge} onChange={(event) => setNewProduct({ ...newProduct, badge: event.target.value })} placeholder="Nuevo, Top..." /></Field>
                 <Field label="Color de fondo"><input type="color" value={newProduct.color} onChange={(event) => setNewProduct({ ...newProduct, color: event.target.value })} /></Field>
-                <Field label="URL de imagen (opcional)"><input value={newProduct.image} onChange={(event) => setNewProduct({ ...newProduct, image: event.target.value })} placeholder="https://..." /></Field>
+                <Field label="Fotos (una URL por línea)">
+                  <textarea
+                    rows="2"
+                    value={newPhotosText}
+                    onChange={(event) => setNewPhotosText(event.target.value)}
+                    placeholder="https://.../negro.jpg&#10;https://.../blanco.jpg"
+                  />
+                </Field>
                 <Field label="Descripción"><input value={newProduct.description} onChange={(event) => setNewProduct({ ...newProduct, description: event.target.value })} /></Field>
               </div>
               <button type="submit" className="button primary">Guardar producto</button>
@@ -616,7 +677,42 @@ export default function Admin({ store, setStore, update, reset, onExit }) {
                     <Field label="Etiqueta"><input value={product.badge || ''} onChange={(event) => patchProduct(product.id, 'badge', event.target.value)} /></Field>
                     <Field label="Descripción"><input value={product.description || ''} onChange={(event) => patchProduct(product.id, 'description', event.target.value)} /></Field>
                     <Field label="Color"><input type="color" value={product.color || '#ffe3ec'} onChange={(event) => patchProduct(product.id, 'color', event.target.value)} /></Field>
-                    <Field label="URL de imagen"><input value={product.image || ''} onChange={(event) => patchProduct(product.id, 'image', event.target.value)} /></Field>
+                    <div className="photo-editor">
+                      <span className="photo-label">Fotos por color</span>
+                      {getProductImages(product).map((url, index) => (
+                        <div className="photo-row" key={`${product.id}-${index}`}>
+                          <input
+                            value={url}
+                            onChange={(event) => {
+                              const next = getProductImages(product)
+                              next[index] = event.target.value
+                              patchProductImages(product.id, next)
+                            }}
+                            placeholder="URL de la foto"
+                            aria-label={`Foto ${index + 1}`}
+                          />
+                          {index === 0 && <span className="photo-cover">Portada</span>}
+                          <button
+                            type="button"
+                            className="button danger-ghost"
+                            onClick={() => {
+                              const next = getProductImages(product)
+                              next.splice(index, 1)
+                              patchProductImages(product.id, next)
+                            }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        className="button ghost small"
+                        onClick={() => patchProductImages(product.id, [...getProductImages(product), ''])}
+                      >
+                        Agregar foto
+                      </button>
+                    </div>
                     <Field label="Precio anterior (₲)"><input type="number" min="0" value={product.oldPrice || 0} onChange={(event) => patchProduct(product.id, 'oldPrice', Number(event.target.value))} /></Field>
                   </div>
                 )}

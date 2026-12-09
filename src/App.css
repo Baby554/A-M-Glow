@@ -961,6 +961,36 @@ main,
 
 .product-card:hover .product-emoji { transform: scale(1.15) rotate(-6deg); }
 
+.image-thumbs {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(8px);
+}
+
+.image-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+}
+
+.image-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.image-thumb.active { border-color: var(--accent); }
+.detail-thumbs { bottom: 16px; padding: 6px; }
+.detail-thumbs .image-thumb { width: 34px; height: 34px; }
+
 .visual-grid {
   position: absolute;
   inset: 0;
@@ -1439,6 +1469,18 @@ main,
 .admin-add.wa-import { background: #f2fbf6; border-color: #bfe6ce; }
 .admin-add.wa-import textarea { resize: vertical; min-height: 90px; }
 .import-message { margin: 0.8rem 0 0; color: #15803d; font-size: 0.85rem; font-weight: 700; }
+
+.photo-editor {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.photo-label { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.photo-row { display: flex; align-items: center; gap: 0.5rem; }
+.photo-row input { flex: 1; min-width: 0; }
+.photo-cover { color: var(--accent); font-size: 0.75rem; font-weight: 800; }
+.photo-editor .button { align-self: flex-start; }
 .button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
 .compact-products .admin-row.product { padding: 0.7rem 0.9rem; }

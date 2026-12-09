@@ -130,7 +130,13 @@ export function productOrderMessage(store, product, qty = 1, rules = store.bulkD
   ].filter(Boolean).join('\n')
 }
 
-export function parseProductFromText(text, store = DEFAULT_STORE) {
+export function getProductImages(product) {
+  const images = Array.isArray(product?.images) ? product.images.filter(Boolean) : []
+  if (images.length) return images
+  return product?.image ? [product.image] : []
+}
+
+export function parseProductFromText(text, store = DEFAULT_STORE, overrides = {}) {
   const lines = String(text || '').split(/\n+/).map((line) => line.trim()).filter(Boolean)
   const labelled = new Map()
 
@@ -150,6 +156,7 @@ export function parseProductFromText(text, store = DEFAULT_STORE) {
     color: '#ffe3ec',
     badge: '',
     image: '',
+    images: [],
     description: '',
   }
 
@@ -185,7 +192,26 @@ export function parseProductFromText(text, store = DEFAULT_STORE) {
   result.description = get('descripcion', 'descripción', 'description') || ''
   result.badge = get('etiqueta', 'badge') || ''
   result.color = get('color') || '#ffe3ec'
-  result.image = get('imagen', 'image', 'url') || ''
+  const photoValues = [
+    labelled.get('imagen'),
+    labelled.get('image'),
+    labelled.get('foto'),
+    labelled.get('fotos'),
+    ...lines.filter((line) => /^https?:\/\//i.test(line)),
+  ].filter(Boolean)
+  result.images = [...new Set(photoValues)]
+  result.image = result.images[0] || ''
+
+  if (overrides.category) {
+    const category = store.categories.find((item) => item.id === overrides.category)
+    if (category) {
+      result.category = category.id
+      result.audience = category.audience
+    }
+  } else if (overrides.audience && store.audiences.some((item) => item.id === overrides.audience)) {
+    result.audience = overrides.audience
+    result.category = store.categories.find((item) => item.audience === overrides.audience)?.id || ''
+  }
 
   return result
 }
